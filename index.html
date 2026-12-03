@@ -443,13 +443,13 @@ function dayHead(lead,ix){const [oi,ni]=splitIx(ix), sel=ix.length!==DL.length;
   const ol=oi.length===OLDI.length?`รวม ${OLDL}`:`${OLDL} ที่เลือก (${oi.length} วัน)`, nl=ni.length===NEWI.length?`รวม ${NEWL} (ถึงวันนี้)`:`${NEWL} ที่เลือก (${ni.length} วัน)`;
   return `<thead><tr class="g">${lead.map(([t,w,st],i)=>`<th rowspan="2" ${w?`style="min-width:${w}px"`:""} class="h-head${st?` sc c${i}`:""}">${t}</th>`).join("")}
    ${oi.length?`<th colspan="${oi.length}" class="h-old bl">${OLDL} · ยอดขาย (เครื่อง)</th>`:""}${ni.length?`<th colspan="${ni.length}" class="h-today bl seam">${NEWL} · เทียบเป้า/วัน</th>`:""}
-   ${oi.length?`<th rowspan="2" class="h-old bl">${ol}</th>`:""}${ni.length?`<th colspan="3" class="h-new bl">${nl}</th>`:""}<th rowspan="2" class="h-all bl">ทั้งเดือน<br>${MOL}</th></tr>
+   <th colspan="2" class="h-new bl">ยอดขาย ${sel?`${ix.length} วันที่เลือก`:`${DL[0]}–${DL[DL.length-1]}`} (${ix.length} วัน)</th></tr>
    <tr class="s">${ix.map(i=>`<th class="${i<D0?"s-old":"s-today"} dh${DW[i]>=5?(i<D0?" dweo":" dwe"):""}${i===DL.length-1?" dtd":""}${(i===oi[0]||i===ni[0])?" bl":""}${i===ni[0]?" seam":""}">${+DL[i].slice(0,2)}<small>${THD[DW[i]]}</small></th>`).join("")}
-   ${ni.length?`<th class="s-new bl">TARGET</th><th class="s-new">QTY</th><th class="s-new">%ACH</th>`:""}</tr></thead>`;}
+   <th class="s-new bl">รวม</th><th class="s-new">เฉลี่ย/วัน</th></tr></thead>`;}
 function dayCells(l,ix,plain){const t=tdOf(l),[oi,ni]=splitIx(ix),q=i=>dsum(l,i);
   const so=oi.reduce((a,i)=>a+q(i),0), sn=ni.reduce((a,i)=>a+q(i),0), mo=ALLI.reduce((a,i)=>a+q(i),0), tn=t*ni.length;
   return `<td class="tgd">${l.length===1?tgt1(t):tgt(t)}</td>${ix.map(i=>{const v=q(i),c=plain?`<td class="q">${fmt(v)}</td>`:(i<D0?ocell(v):dcell(v,t));return i===ni[0]?c.replace('<td class="','<td class="seam '):c;}).join("")}
-   ${oi.length?`<td class="bl q">${fmt(so,false)}</td>`:""}${ni.length?`<td class="bl">${tgt(tn)}</td><td class="q">${fmt(sn,false)}</td>${pc(tn?sn/tn:0,true)}`:""}<td class="bl q mo">${fmt(mo,false)}</td>`;}
+   <td class="bl q">${fmt(so+sn,false)}</td><td>${ix.length?((so+sn)/ix.length).toFixed(1):"-"}</td>`;}
 function renderDaily(){
   if(!DL.length) return `<section class="card"><h2>ยอดขายรายวัน</h2><p class="sub">ยังไม่มีข้อมูลรายวัน</p></section>`;
   const ix=dayIdx(), n=ix.length, [oi,ni]=splitIx(ix), list=visibleAreas(), shops=DATA.filter(s=>list.some(a=>a.area===s.area));
@@ -475,10 +475,10 @@ function renderDaily(){
   const regs=REGIONS.filter(r=>list.some(a=>a.region===r));
   const sums=regs.length>1?regs.map(r=>`<tr class="sum"><td class="sc c0"></td><td class="l sc c1 edge" colspan="2">รวม ${r}</td>${dayCells(shops.filter(s=>region(s)===r),ix,1)}</tr>`).join(""):"";
   const lead=l=>[["ลำดับ<br>(%ACH)",64,1],["REGION",70,1],["เขต (AREA)",160,1],[`เป้า/วัน<br><small>${NEWL}</small>`]];
-  let html=`<section class="card"><h2>ยอดขายรายวัน · ${filtered()?`เขตที่เลือก (${list.length} เขต)`:"ทุกเขต (15 เขต)"}</h2><p class="sub">${rng}${HASOLD?` · ${OLDL} แสดงเฉพาะยอดขาย (ไม่มีเป้า)`:""} · ${NEWL} สีช่อง = QTY วันนั้นเทียบเป้า/วันของเขต</p>${quick}${k}${chart}
+  let html=`<section class="card"><h2>ยอดขายรายวัน · ${filtered()?`เขตที่เลือก (${list.length} เขต)`:"ทุกเขต (15 เขต)"}</h2><p class="sub">${rng}${HASOLD?` · ${OLDL} แสดงเฉพาะยอดขาย (ไม่มีเป้า)`:""} · ${NEWL} สีช่อง = QTY วันนั้นเทียบเป้า/วันของเขต</p>${quick}${chart}
    <div class="tblwrap"><table>${dayHead(lead(),ix)}<tbody>${rows}${sums}
    <tr class="grand"><td class="sc c0"></td><td class="l sc c1 edge" colspan="2">${filtered()?`รวม ${list.length} เขตที่เลือก`:"รวมทั้งหมด 15 เขต"}</td>${dayCells(shops,ix,1)}</tr></tbody></table></div>
-   <p class="foot">${HASOLD?`${OLDL}: ช่องสีฟ้า = มียอด (ไม่เทียบเป้า) · `:""}${NEWL}: เขียว ≥ 100% · ส้ม 50–99% · แดง &lt; 50% ของเป้า/วัน · "-" = ไม่มียอด · เส้นม่วงหนา = เริ่มเป้าใหม่ ${DL[D0]||""} · TARGET = เป้า/วัน × จำนวนวัน ${NEWL} ที่เลือก · ทั้งเดือน = ยอดขายรวม ${MOL} (ทุกวัน ไม่ขึ้นกับวันที่เลือก) · ลำดับ = อันดับ %ACH ${NEWL} เหมือนหน้าเขต / สาขา · คลิกชื่อเขตเพื่อดูรายสาขารายวัน</p></section>`;
+   <p class="foot">${HASOLD?`${OLDL}: ช่องสีฟ้า = มียอด (ไม่เทียบเป้า) · `:""}${NEWL}: เขียว ≥ 100% · ส้ม 50–99% · แดง &lt; 50% ของเป้า/วัน · "-" = ไม่มียอด · เส้นม่วงหนา = เริ่มเป้าใหม่ ${DL[D0]||""} · รวม / เฉลี่ยต่อวัน = ยอดขายของวันที่เลือก · ลำดับ = อันดับ %ACH ${NEWL} เหมือนหน้าเขต / สาขา · คลิกชื่อเขตเพื่อดูรายสาขารายวัน</p></section>`;
   if(filtered()) html+=list.map(a=>{let i=0,body="";
     [...new Set(a.shops.map(s=>s.frm))].forEach(f=>{const l=a.shops.filter(s=>s.frm===f).map(s=>({s,v:ix.reduce((x,j)=>x+((s.dq||[])[j]||0),0)})).sort((x,y)=>y.v-x.v);
       l.forEach(({s},j)=>{i++;body+=`<tr><td class="c dim sc c0">${i}</td>${j===0?`<td class="frm sc c1" rowspan="${l.length}">${esc(f)}<small>${l.length} สาขา</small></td>`:""}<td class="l sc c2 edge">${esc(s.name)}</td>${dayCells([s],ix)}</tr>`;});
