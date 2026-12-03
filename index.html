@@ -672,7 +672,7 @@ let IPV="area", ipQ="", ipZ=false, ipSS="q";
 const ipD=new Set();
 function ipNav(){
   const b=(k,t)=>`<button type="button" data-ipv="${k}" aria-pressed="${IPV===k}">${t}</button>`;
-  return `<div class="views ipviews" role="group" aria-label="มุมมอง iPhone">${b("area","เขต / สาขา")}${b("daily","ยอดขายรายวัน")}${(IP18.staff||[]).length?b("staff","By Staff"):""}</div>`;
+  return `<div class="views ipviews" role="group" aria-label="มุมมอง iPhone">${b("area","เขต / สาขา")}${b("daily","ยอดขายรายวัน")}${(IP18.staff||[]).length?b("staff","By Staff"):""}${b("nosale","No Sale")}</div>`;
 }
 function ipTop(title){
   return `<div class="ip-hd"><div><div class="e">IPHONE 18 SERIES · NPI</div><h2>${title}</h2>${ipNav()}</div>
@@ -770,9 +770,48 @@ document.addEventListener("click",e=>{
 let ipT_;document.addEventListener("input",e=>{if(e.target.id!=="ipq") return;clearTimeout(ipT_);ipT_=setTimeout(()=>{ipQ=e.target.value.trim();render();const x=document.getElementById("ipq");if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length);}},250);});
 document.addEventListener("change",e=>{if(e.target.id==="ipzero"){ipZ=e.target.checked;render();}});
 
+/* ---- iPhone 18: No Sale = สาขาที่ QTY MTD (ตามเงื่อนไข) = 0 แยกตามเขต ---- */
+function renderIpNoSale(){
+  const nsC=p=>p<=.25?"#0f9d58":(p<=.5?"#f08c00":"#e03131"), nsB=p=>p<=.25?"#d3f9d8":(p<=.5?"#fff3bf":"#ffe3e3");
+  const isNS=s=>!(+s.q), DN=IP18.dayn, PL=`${IP18.days[0]}–${IP18.days[DN-1]}`;
+  const R=IP18.rows, areas=[...new Set(R.map(r=>r.area))].map(a=>{const l=R.filter(r=>r.area===a);return {area:a,region:l[0].region,l};});
+  const vis=areas.filter(a=>(!selR.size||selR.has(a.region))&&(!selA.size||selA.has(a.area))), shops=R.filter(r=>vis.some(a=>a.area===r.area));
+  const st=l=>{const z=l.filter(isNS);return {n:l.length,z:z.length,p:l.length?z.length/l.length:0,t:z.reduce((a,s)=>a+(+s.tday||0)*DN,0),k:z.reduce((a,s)=>a+(+s.stock||0),0)};};
+  const T=st(shops), ord=[...vis].sort((x,y)=>st(y.l).p-st(x.l).p||st(y.l).z-st(x.l).z);
+  const kp=`<div class="ipk">
+   ${ipKpi("#9f1239","สาขาที่ยังไม่มียอด",`QTY MTD ${PL}`,`<span style="color:${nsC(T.p)}">${T.z.toLocaleString()}</span> <small>/ ${T.n.toLocaleString()} สาขา</small>`,null,[[pct(T.p),filtered()?"ของสาขาที่เลือก":"ของสาขาทั้งหมด",nsC(T.p)]])}
+   ${ipKpi("#0f9d58","มียอดขายแล้ว","QTY MTD ≥ 1",`${(T.n-T.z).toLocaleString()} <small>สาขา</small>`,null,[[pct(1-T.p),"ของสาขา"]])}
+   ${ipKpi("#1f2937","Target MTD ที่ยังไม่ขาย",`${DN} วัน`,`${tgt(T.t)} <small>เครื่อง</small>`,null,[[fmt(T.k,false),"Stock iPhone 18 ที่สาขาเหล่านี้"]])}
+  </div>`;
+  const pill=p=>`<span class="pill" style="background:${nsB(p)};color:${nsC(p)}">${pct(p)}<span class="bar"><i style="width:${(p*100).toFixed(0)}%;background:${nsC(p)}"></i></span></span>`;
+  const row=(cls,a,b,c,o)=>`<tr class="${cls}"><td class="c sc c0">${a}</td><td class="l sc c1">${b}</td><td class="l area sc c2 edge">${c}</td><td>${o.n}</td><td>${o.n-o.z}</td><td><b>${o.z}</b></td><td>${cls?pct(o.p):pill(o.p)}</td><td>${tgt(o.t)}</td><td>${fmt(o.k,false)}</td></tr>`;
+  let rows=ord.map((a,i)=>row("",i+1,a.region,`<button data-ipgo="${esc(a.area)}">${esc(areaName(a.area))}</button>`,st(a.l))).join("");
+  const regs=REGIONS.filter(r=>vis.some(a=>a.region===r));
+  if(regs.length>1) rows+=regs.map(r=>row("sum","","",`รวม ${r}`,st(shops.filter(s=>s.region===r)))).join("");
+  rows+=row("grand","","",filtered()?`รวม ${vis.length} เขตที่เลือก`:"รวมทั้งหมด 15 เขต",T);
+  const head=`<thead><tr class="g"><th rowspan="2" class="h-head sc c0" style="min-width:52px">ลำดับ</th><th rowspan="2" class="h-head sc c1" style="min-width:70px">REGION</th><th rowspan="2" class="h-head sc c2 edge" style="min-width:160px">เขต (AREA)</th>
+   <th colspan="4" class="ih-q">สาขา · QTY MTD ${PL}</th><th colspan="2" class="ih-a">สาขาที่ยังไม่มียอด</th></tr>
+   <tr class="s"><th class="is-q">ทั้งหมด</th><th class="is-q">มียอดแล้ว</th><th class="is-q">ยังไม่มียอด</th><th class="is-q">% No Sale</th><th class="is-a">Target MTD</th><th class="is-a">Stock ${IP18.pulled}</th></tr></thead>`;
+  let h=`<section class="card">${ipTop("No Sale · สาขาที่ยังไม่มียอดขาย MTD "+(filtered()?`(เขตที่เลือก ${vis.length} เขต)`:"ทุกเขต (15 เขต)"))}${kp}
+   <div class="tblwrap"><table class="ip-t">${head}<tbody>${rows}</tbody></table></div>
+   <p class="foot">No Sale = สาขาที่ QTY MTD (${PL}) ตามเงื่อนไขแคมเปญ = 0 · Target MTD = Target/วัน × ${DN} วัน · เรียงเขตตาม % สาขา No Sale มากไปน้อย · สี: เขียว ≤ 25% · ส้ม 26–50% · แดง &gt; 50% · คลิกชื่อเขตเพื่อดูรายชื่อสาขา</p></section>`;
+  h+=ord.map(a=>{const z=a.l.filter(isNS); if(!z.length) return `<section class="card" id="ip-${slug(a.area)}"><h2>${esc(areaName(a.area))} · iPhone 18 No Sale</h2><p class="sub">🎉 ทุกสาขาในเขตมียอดขายแล้ว</p></section>`;
+    const frms=[...new Set(z.map(s=>s.frm))].sort((x,y)=>(x==="SHOP RM&ASST")-(y==="SHOP RM&ASST")||x.localeCompare(y));
+    let i=0,b="";
+    frms.forEach(f=>{const l=z.filter(s=>s.frm===f).sort((x,y)=>(+y.tday||0)-(+x.tday||0)||x.name.localeCompare(y.name)), all=a.l.filter(s=>s.frm===f).length;
+      l.forEach((s,j)=>{i++;b+=`<tr><td class="c dim sc c0">${i}</td>${j===0?`<td class="frm sc c1" rowspan="${l.length}">${esc(f)}<small>ไม่มียอด ${l.length} จาก ${all} สาขา</small></td>`:""}<td class="l sc c2 edge">${esc(s.name)}</td><td class="c dim">${esc(s.type)}</td><td>${tgt1(+s.tday||0)}</td><td>${tgt1((+s.tday||0)*DN)}</td><td>${fmt(+s.stock||0,false)}</td><td class="zero">0</td></tr>`;});});
+    const o=st(a.l);
+    b+=`<tr class="grand"><td class="sc c0"></td><td class="l sc c1 edge" colspan="2">รวม ${o.z} สาขาที่ยังไม่มียอด</td><td></td><td>${tgt1(z.reduce((x,s)=>x+(+s.tday||0),0))}</td><td>${tgt(o.t)}</td><td>${fmt(o.k,false)}</td><td>0</td></tr>`;
+    return `<section class="card" id="ip-${slug(a.area)}"><h2>${esc(areaName(a.area))} · iPhone 18 No Sale</h2><p class="sub">${a.region} · ยังไม่มียอด ${o.z} จาก ${o.n} สาขา (${pct(o.p)}) · จัดกลุ่มตาม FRM · ในแต่ละ FRM เรียงตาม Target มากไปน้อย</p>
+     <div class="tblwrap"><table class="ip-t"><thead><tr class="g"><th rowspan="2" class="h-head sc c0" style="min-width:36px">#</th><th rowspan="2" class="h-head sc c1" style="min-width:130px">FRM</th><th rowspan="2" class="h-head sc c2 edge" style="min-width:250px">SHOP NAME</th><th rowspan="2" class="h-head">TYPE</th>
+     <th colspan="2" class="ih-tq">TARGET</th><th class="ih-a">STOCK</th><th class="ih-q">QTY MTD</th></tr>
+     <tr class="s"><th class="is-tq">วันนี้</th><th class="is-tq">MTD</th><th class="is-a">${IP18.pulled}</th><th class="is-q">${PL}</th></tr></thead><tbody>${b}</tbody></table></div></section>`;}).join("");
+  return h;
+}
 function renderIphone(){
   if(!IP18||!IP18.rows) return `<section class="card"><h2>iPhone 18 Series</h2><p class="sub">ยังไม่มีข้อมูล</p></section>`;
   if(IPV==="daily") return renderIpDaily();
+  if(IPV==="nosale") return renderIpNoSale();
   if(IPV==="staff"&&(IP18.staff||[]).length) return renderIpStaff();
   const R=IP18.rows, isAll=!filtered();
   const A2=[...new Set(R.map(r=>r.area))].map(a=>{const l=R.filter(r=>r.area===a);return Object.assign({area:a,region:l[0].region,l},ipAgg(l));})
@@ -819,7 +858,7 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-ipgo]"); i
   selR.clear();selA.clear();selA.add(g.dataset.ipgo);openDD=null;render();
   const el=document.getElementById("ip-"+slug(g.dataset.ipgo)); el&&el.scrollIntoView({block:"start"});});
 
-if(h0.startsWith("iphone")&&IP18){VIEW="iphone";IPV=h0==="iphone-daily"?"daily":(h0==="iphone-staff"?"staff":"area");}
+if(h0.startsWith("iphone")&&IP18){VIEW="iphone";IPV=h0==="iphone-daily"?"daily":(h0==="iphone-staff"?"staff":(h0==="iphone-nosale"?"nosale":"area"));}
 render();
 </script>
 
