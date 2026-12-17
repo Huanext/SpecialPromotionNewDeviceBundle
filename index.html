@@ -919,7 +919,7 @@ function renderAiDaily(){
   const row=(lab,o,i,cls)=>`<tr class="${cls||""}"><td class="l sc c0 edge">${lab}</td>
     <td><b>${fmt(o.T)}</b></td><td><b>${fmt(o.W)}</b></td><td>${aiPill(o.W,o.T)}</td><td>${fmt(o.a18)}</td><td><b>${fmt(o.w18)}</b></td><td>${aiPill(o.w18,o.a18)}</td><td>${fmt(o.aN)}</td><td><b>${fmt(o.wN)}</b></td><td>${aiPill(o.wN,o.aN)}</td></tr>`;
   const day=i=>({T:T.dTa[i],W:T.dTw[i],a18:T.d18a[i],w18:T.d18w[i],aN:T.dNa[i],wN:T.dNw[i]});
-  const rows=[...Array(DN).keys()].reverse().map(i=>row(AIP.days[i]+(i===DN-1?" (วันนี้)":""),day(i),i)).join("");
+  const rows=[...Array(DN).keys()].map(i=>row(AIP.days[i]+(i===DN-1?" (วันนี้)":""),day(i),i)).join("");
   const sum={T:T.aT,W:T.wT,a18:T.a18,w18:T.w18,aN:T.aN,wN:T.wN};
   return `<section class="card">${aiTop("ยอดขายรายวัน · "+(filtered()?`เขตที่เลือก (${vis.length} เขต)`:"ทุกเขต (15 เขต)"))}
    <div class="aimix"><h3>ยอดขาย iPhone รายวัน (QTY ทุกแคมเปญ · แยก New)</h3><div class="aich">${bars}</div><div class="lg">${lg}</div></div>
